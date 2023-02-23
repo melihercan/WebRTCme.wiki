@@ -13,3 +13,5 @@ WEB developers that use the aforementioned implementation will therefore feel co
 
 A .NET library called WebRTCme.Api is created to provide the unified API signatures by using the interfaces, models and enums. Additionally, binding libraries (WebRTCme.Bindings.Xxx) are put into place for each platform to convert native code to C#. By implementing the interfaces exposed from the API library and calling the binding library for each platform, the core WebRTCme library unifies the two libraries previously stated as depicted in the following figure. 
 
+![](https://github.com/melihercan/WebRTCme/blob/master/doc/CoreLibrary.png)
+
