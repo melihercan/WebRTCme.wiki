@@ -142,6 +142,48 @@ Rebuilt on MudBlazor and the Syncfusion MAUI Toolkit, as siblings of each other.
 For the full engineering record — including what each fault looked like before it was found —
 `doc/KnownGaps.md` in the repository.
 
+## Earlier releases
+
+### 2.0.0 — 10 February 2024
+
+The .NET 8 and MAUI release, and the end of the Xamarin era. **Still the current release for .NET 8
+consumers, and frozen** — see [.NET 10 only](#net-10-only) above.
+
+**Added**
+
+- .NET MAUI
+- .NET 8
+
+**Dropped**
+
+- Xamarin
+- .NET 5, 6 and 7
+
+Special thanks and credits to [Gøran Yri](https://github.com/EagleDelux) for his major
+contributions to the .NET MAUI porting.
+
+MediaSoup worked on Blazor, Android and iOS in this release, verified with the three in one call.
+Mac Catalyst was compile-verified only, and screen sharing and mute were not wired for the SFU
+path. All four of those statements have since changed — see
+[What works where](What-works-where).
+
+Packages in 2.0.0, three of which no longer exist:
+
+| | |
+| --- | --- |
+| `WebRTCme` | still published |
+| `WebRTCme.Middleware` | still published |
+| `WebRTCme.Api` | **retired** — compiled into `WebRTCme.dll` |
+| `WebRTCme.Bindings` | **retired** — inside the `WebRTCme` package |
+| `WebRTCme.Bindings.Blazor` | **retired** — inside the `WebRTCme` package |
+
+### Before 2.0.0
+
+The Xamarin era, and the project's earlier history, is recorded in
+[`README_V1.md`](https://github.com/melihercan/WebRTCme/blob/master/README_V1.md) — a stack of
+dated notes going back to 2021. The Xamarin code itself has been removed from the repository; that
+file is the only record of it.
+
 ## What is inside the packages
 
 The packages embed prebuilt native WebRTC, so **an app shipping WebRTCme is redistributing Google's
