@@ -70,6 +70,7 @@ reference a binding directly.
 | [Demo apps](DemoApp) | The two sample apps in the repository, and how to run them |
 | [What works where](What-works-where) | Honest per-platform feature matrix, including what is unverified |
 | [Releases](Releases) | Versions, upgrading, what is embedded, attribution |
+| [Testing](Testing) | How every claim on this wiki is checked |
 | [Troubleshooting](Troubleshooting) | Symptoms, and what actually causes them |
 
 ## Platforms

@@ -1,0 +1,229 @@
+# Releases
+
+Versions, what changed, how to upgrade, and what is inside the packages.
+
+## Current: 26.9.17
+
+Two packages, always published together:
+
+| | |
+| --- | --- |
+| [`WebRTCme`](https://www.nuget.org/packages/WebRTCme) | The API, the five bindings, and their native halves |
+| [`WebRTCme.Middleware`](https://www.nuget.org/packages/WebRTCme.Middleware) | The middleware and the connection layer. Depends on `WebRTCme` |
+
+**Never mix versions.** `WebRTCme.Middleware` depends on `WebRTCme` at exactly the version it was
+built against, so shipping one without the other leaves a dependency nobody can resolve. That is
+why they are published together and never separately.
+
+Both carry all five target frameworks, so you reference the same package whatever you are building
+and NuGet picks the slice that matches:
+
+`net10.0` · `net10.0-android` · `net10.0-ios` · `net10.0-maccatalyst` · `net10.0-windows10.0.22621.0`
+
+## Versioning
+
+**The version is the build date, written normalised.** `26.9.17` is 17 September 2026.
+
+Normalised matters: it is `26.9.9`, never `26.09.09`. NuGet strips leading zeros, so a padded
+version becomes an unpadded one on the way in — and every place that builds a file name from
+`<Version>` then stops matching. Writing it normalised in the first place avoids a whole class of
+quiet breakage.
+
+There is no semantic-versioning promise in this scheme. Read this page before upgrading across a
+gap.
+
+## .NET 10 only
+
+**The 2.0.0 line is the .NET 8 line, and it is frozen.** There is no back-port, and there will not
+be one: the .NET 10 work is a whole-solution migration, not a target-framework switch.
+
+If you are on .NET 8, stay on 2.0.0. If you are moving to .NET 10, take 26.9.17.
+
+## Upgrading from 2.0.0
+
+Three edits, and no source changes beyond them.
+
+### 1. Remove three retired packages
+
+`WebRTCme.Api`, `WebRTCme.Bindings` and `WebRTCme.Bindings.Blazor` are no longer published. Their
+assemblies are inside the `WebRTCme` package. Delete any `PackageReference` to them; referencing
+`WebRTCme` alone replaces all three.
+
+`WebRTCme.Api` went furthest: it is **no longer a separate assembly at all**, its types are compiled
+into `WebRTCme.dll`. They kept the `WebRTCme` namespace, so `using WebRTCme;` and every type name
+are unchanged. Only something bound to the *assembly* — a raw `<Reference Include="WebRTCme.Api" />`,
+or a pre-compiled third-party library built against it — has to be rebuilt.
+
+### 2. Blazor: the JavaScript moved
+
+```diff
+-<script src="_content/WebRTCme.Bindings.Blazor/JsInterop.js"></script>
++<script src="_content/WebRTCme/JsInterop.js"></script>
+```
+
+It ships with the `WebRTCme` package now rather than the Blazor bindings package — which is why
+that package no longer needs to exist.
+
+### 3. MAUI: pin the MAUI versions
+
+New, and your restore fails without it:
+
+```xml
+<PackageReference Include="Microsoft.Maui.Controls" Version="10.0.101" />
+<PackageReference Include="Microsoft.Maui.Controls.Compatibility" Version="10.0.101" />
+```
+
+See [Platform prerequisites](Platform-prerequisites#2-maui-pin-the-maui-package-versions).
+
+### Namespaces are preserved
+
+`WebRTCme.Middleware`, `WebRTCme.Middleware.Blazor` and `WebRTCme.Middleware.Maui` became one
+assembly, but **all three namespaces are kept**, so existing `using` directives keep working.
+
+MAUI XAML naming the assembly explicitly (`assembly=WebRTCme.Middleware.Maui`) is better written
+`assembly=WebRTCme.Middleware`, though the XAML compiler resolves the old spelling anyway by
+searching referenced assemblies.
+
+### Mac Catalyst users should take this release specifically
+
+Every package built before it carried a **broken** `WebRTC.framework`. Git cannot write symlinks on
+a Windows checkout without `core.symlinks`, so the framework's binary arrived as a 23-byte text file
+holding a path — and that is what was packed. The framework is stored flat now and reassembled on a
+Mac, and the native binary is really in it.
+
+## What changed since 2.0.0
+
+### Platform and tooling
+
+- **.NET 8 → .NET 10**, MAUI 10.0.101, System.Reactive 7.0.0, CommunityToolkit.Maui 15.0.1.
+- **Xamarin is gone** from the repository entirely. `README_V1.md` is the only record of that era.
+- **Five packages became two.** The API, the bindings and the Blazor bindings are folded into
+  `WebRTCme`; the three middleware assemblies became one.
+
+### Fixes that affect every consumer
+
+- **Mac Catalyst's `WebRTC.framework` is real**, where every earlier package shipped a 23-byte text
+  file in its place.
+- **Blazor no longer needs a reflection workaround.** Until this line, a Blazor app had to reach
+  into `JSRuntime`'s non-public `JsonSerializerOptions` and tell it to omit nulls, or the *first*
+  peer connection threw — and that was written down nowhere a consumer would look. The binding now
+  shapes its own arguments.
+- **`CreateDataChannel(label)` works on every platform.** It threw on Android, iOS and Mac Catalyst
+  when called without options, which the W3C API says means "all defaults". Windows was the one
+  platform that got it right, which is why it stayed hidden.
+- **Windows counts audio devices after a call.** The audio device module used to stop enumerating
+  inputs once a call had happened, taking the cameras with it out of `EnumerateDevices`.
+
+### Features
+
+- **Screen sharing on all five platforms** — Android via `MediaProjection`, Mac Catalyst via
+  ScreenCaptureKit, iOS via ReplayKit (app content only), plus Blazor and Windows. It arrives as its
+  own tile beside the camera rather than displacing it.
+- **Mute / unmute**, wired on both connection paths and propagated to peers.
+- **Voice activity** — server-observed on the SFU path, computed locally peer-to-peer.
+- **ICE restart**, reachable and verified, recovering a call whose network path died.
+- **Send-side statistics**, `GetOutgoingStatsAsync`, which no API previously reached.
+- **`OnDeviceChange`**, reachable at last through `ILocalMediaStream` — it was declared on five
+  platform classes and subscribable from none.
+- **Camera selection honours constraints**, where the parameter was previously accepted and ignored.
+- Backgrounding an Android app no longer kills the call; a peer that drops actually leaves the room;
+  a local track whose device died is noticed and recovered.
+
+### A test suite, where there was none
+
+114 unit and integration tests, plus four runtime tiers that exercise the **published package** on
+Windows, Android, iOS, Mac Catalyst and in a browser. See [Testing](Testing).
+
+### Demo apps
+
+Rebuilt on MudBlazor and the Syncfusion MAUI Toolkit, as siblings of each other. See
+[Demo apps](DemoApp).
+
+For the full engineering record — including what each fault looked like before it was found —
+`doc/KnownGaps.md` in the repository.
+
+## What is inside the packages
+
+The packages embed prebuilt native WebRTC, so **an app shipping WebRTCme is redistributing Google's
+WebRTC and its dependencies.** That carries attribution obligations, and they are yours to satisfy
+in whatever your app shows its users.
+
+| Platform | Embedded |
+| --- | --- |
+| Android | `libwebrtc.aar` — `classes.jar` and four `libjingle_peerconnection_so.so` |
+| iOS | `WebRTC.xcframework` |
+| Mac Catalyst | `WebRTC.framework` |
+| Windows | `WebRtcInterop.dll`, plus abseil, BoringSSL, protobuf and `libc++`, plus four Microsoft C++ runtime DLLs |
+| Blazor | **nothing** — the browser supplies WebRTC |
+
+WebRTCme's own code is **MIT**. The embedded libraries are not: Google's WebRTC is BSD-3-Clause with
+an additional patent grant, and its bundled dependencies carry their own terms (abseil and `libc++`
+Apache-2.0, protobuf BSD-3-Clause, BoringSSL a mix including OpenSSL-derived terms). The Microsoft
+C++ runtime DLLs on Windows are redistributed under Microsoft's redistributable terms, and they are
+a **deployment choice** rather than a requirement — if your app is packaged as MSIX with the VC++
+runtime as a framework dependency, or the runtime is a stated prerequisite, they can be removed.
+
+Consult the upstream license texts for the exact wording; this table is a starting point for your
+own review, not legal advice.
+
+> **`NOTICE` in the repository is currently empty**, which is a gap rather than a statement that
+> nothing is required. Do not read it as a complete attribution list.
+
+## How a release is cut
+
+Worth understanding, because it explains why a tag builds nothing.
+
+```mermaid
+flowchart LR
+  ci["ci.yml — manual<br/>Mac builds the Apple slices<br/>Windows packs and verifies"]
+  art["artifact: nupkg<br/>a publishable package"]
+  test["you download it<br/>and run the tiers against it"]
+  tag["git tag v26.9.17"]
+  pub["publish.yml<br/>pushes those exact bytes"]
+  nuget["nuget.org"]
+
+  ci --> art --> test --> tag --> pub --> nuget
+  art -. the same bytes .-> pub
+```
+
+**`publish.yml` builds nothing.** It publishes the exact `.nupkg` files a CI run produced, verified
+and uploaded — the same bytes you downloaded and tested on a PC and a Mac.
+
+That is the point of it. It used to rebuild and repack, which meant the package that went to
+nuget.org had never been tested by anyone: you could test one artifact and ship a different one
+built minutes later on a different runner. **NuGet has no TestFlight and no staging slot, and a
+published version is immutable** — so the CI artifact *is* the staging step, and publishing is only
+the promotion.
+
+Two consequences:
+
+- **Run `ci.yml` before tagging, not after.** It is manual, so nothing verifies a commit
+  automatically; a packaging fault sits undetected until somebody runs it.
+- Authentication is **NuGet Trusted Publishing** — no API key is stored in the repository. The
+  policy on nuget.org must name both ids: `WebRTCme.*` does not match `WebRTCme` itself, so the
+  first push of the main package is rejected unless `WebRTCme` is listed alongside the pattern.
+
+Running manually defaults to a **dry run** that resolves and verifies the artifact without pushing.
+
+### Why the Apple slices come from a Mac
+
+Windows can neither check `WebRTC.framework`'s symlinks out of git nor write them into a zip, and
+macOS refuses to codesign an app embedding a framework that is not a versioned bundle. Packages
+built entirely on Windows restored and compiled fine — so nothing failed until a release, or a
+consumer, reached a device.
+
+CI now builds the Apple slices on macOS and merges them in, and `-RequireAppleNativeLayout` fails
+the build if they did not arrive. Everything else stays on Windows, which is the only host that can
+build `net10.0-windows10.0.22621.0`.
+
+`doc/Packaging.md` is the reference for the packaging itself, and worth reading before changing
+anything there: **`dotnet pack` drops payloads it does not recognise silently.**
+
+## Where next
+
+| | |
+| --- | --- |
+| [Getting started](Getting-started) | Installing 26.9.17 |
+| [Platform prerequisites](Platform-prerequisites) | The three things that fail silently |
+| [What works where](What-works-where) | What this release actually does, per platform |
+| [Testing](Testing) | What is verified before a release goes out |

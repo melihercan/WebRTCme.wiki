@@ -185,11 +185,11 @@ exports identical public types with a different implementation behind them, and
 `WebRtc.Create()` — the thing `CrossWebRtc.Current` calls — resolves to whichever one was compiled.
 
 ```mermaid
-flowchart TB
-  proj["WebRTCme.csproj<br/>one project, five target frameworks"]
+flowchart LR
+  proj["WebRTCme.csproj<br/>one project<br/>five target frameworks"]
 
   subgraph Slices["lib/ folders in the package"]
-    direction LR
+    direction TB
     s1["net10.0<br/>Api + Platforms/Blazor"]
     s2["net10.0-android<br/>Api + Platforms/Android"]
     s3["net10.0-ios<br/>Api + Platforms/iOS"]
@@ -198,7 +198,7 @@ flowchart TB
   end
 
   proj --> Slices
-  Slices --> pick["NuGet picks one, by your app's TFM"]
+  Slices --> pick["NuGet picks one,<br/>by your app's TFM"]
 ```
 
 **The trap this creates, and it is worth understanding.** NuGet falls back. A `net10.0-android`
