@@ -99,7 +99,7 @@ check those symlinks out without `core.symlinks`, so the binary arrives as a 23-
 holding a path. Every package built on Windows before this release carried exactly that.
 
 If you are building from source on Windows, `build-versioned-framework.sh` reassembles it. If you
-are consuming a package, take 26.9.17 or later.
+are consuming a package, take 26.9.16 or later.
 
 ## At runtime
 

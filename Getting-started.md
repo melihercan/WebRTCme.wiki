@@ -38,13 +38,13 @@ binding directly — they are inside `WebRTCme`.
 ```powershell
 dotnet new blazorwasm -n HelloWebRtc
 cd HelloWebRtc
-dotnet add package WebRTCme --version 26.9.17
+dotnet add package WebRTCme --version 26.9.16
 ```
 
 Add `WebRTCme.Middleware` too if you want the middleware:
 
 ```powershell
-dotnet add package WebRTCme.Middleware --version 26.9.17
+dotnet add package WebRTCme.Middleware --version 26.9.16
 ```
 
 ### 2. Reference the interop script
@@ -113,7 +113,7 @@ One project, four platforms: Android, iOS, Mac Catalyst and Windows.
 ```powershell
 dotnet new maui -n HelloWebRtc
 cd HelloWebRtc
-dotnet add package WebRTCme.Middleware --version 26.9.17
+dotnet add package WebRTCme.Middleware --version 26.9.16
 ```
 
 ### 2. Pin the MAUI package versions

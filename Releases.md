@@ -2,7 +2,7 @@
 
 Versions, what changed, how to upgrade, and what is inside the packages.
 
-## Current: 26.9.17
+## Current: 26.9.16
 
 Two packages, always published together:
 
@@ -22,7 +22,7 @@ and NuGet picks the slice that matches:
 
 ## Versioning
 
-**The version is the build date, written normalised.** `26.9.17` is 17 September 2026.
+**The version is the build date, written normalised.** `26.9.16` is 16 September 2026.
 
 Normalised matters: it is `26.9.9`, never `26.09.09`. NuGet strips leading zeros, so a padded
 version becomes an unpadded one on the way in — and every place that builds a file name from
@@ -37,7 +37,7 @@ gap.
 **The 2.0.0 line is the .NET 8 line, and it is frozen.** There is no back-port, and there will not
 be one: the .NET 10 work is a whole-solution migration, not a target-framework switch.
 
-If you are on .NET 8, stay on 2.0.0. If you are moving to .NET 10, take 26.9.17.
+If you are on .NET 8, stay on 2.0.0. If you are moving to .NET 10, take 26.9.16.
 
 ## Upgrading from 2.0.0
 
@@ -236,7 +236,7 @@ flowchart LR
   ci["ci.yml — manual<br/>Mac builds the Apple slices<br/>Windows packs and verifies"]
   art["artifact: nupkg<br/>a publishable package"]
   test["you download it<br/>and run the tiers against it"]
-  tag["git tag v26.9.17"]
+  tag["git tag v26.9.16"]
   pub["publish.yml<br/>pushes those exact bytes"]
   nuget["nuget.org"]
 
@@ -281,7 +281,7 @@ anything there: **`dotnet pack` drops payloads it does not recognise silently.**
 
 | | |
 | --- | --- |
-| [Getting started](Getting-started) | Installing 26.9.17 |
+| [Getting started](Getting-started) | Installing 26.9.16 |
 | [Platform prerequisites](Platform-prerequisites) | The three things that fail silently |
 | [What works where](What-works-where) | What this release actually does, per platform |
 | [Testing](Testing) | What is verified before a release goes out |
