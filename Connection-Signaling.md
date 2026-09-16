@@ -120,8 +120,21 @@ Clients never hard-code ICE servers. They ask the signalling server, which answe
 | `CoturnProxy` | Your own [coturn](https://github.com/coturn/coturn) |
 | `AppRtcProxy` | Google's old appr.tc endpoint — historical |
 
-Only `StunOnlyProxy` is registered in `Startup.cs`; the other four are present and commented out.
-Switch by uncommenting the one you want and supplying its configuration.
+**Only `StunOnlyProxy` is reachable as shipped**, and switching takes two edits rather than one —
+there are two gates, and missing the second is the easy mistake:
+
+1. **`Startup.cs`** registers `StunOnlyProxy` alone. The other four are present and commented out;
+   uncomment the one you want.
+2. **`Hubs/RoomHub.cs` hardcodes the choice** — `turnServerProxyFactory.Create(TurnServer.StunOnly)`.
+   It is not read from configuration, so uncommenting step 1 on its own changes nothing at all.
+   Change the argument to match.
+
+Then supply that proxy's configuration. If you do step 2 without step 1, the factory resolves an
+unregistered service to `null` and you get a `NullReferenceException` later rather than a message
+naming the cause.
+
+Because of gate 2, the TURN settings in `appsettings.json` are read by **nothing** in the default
+build.
 
 **STUN alone is not enough for a real deployment.** STUN lets a peer discover its public address,
 which is sufficient when at least one side's NAT is cooperative. When both peers are behind
