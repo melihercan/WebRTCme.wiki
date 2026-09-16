@@ -208,8 +208,23 @@ runtime as a framework dependency, or the runtime is a stated prerequisite, they
 Consult the upstream license texts for the exact wording; this table is a starting point for your
 own review, not legal advice.
 
-> **`NOTICE` in the repository is currently empty**, which is a gap rather than a statement that
-> nothing is required. Do not read it as a complete attribution list.
+### Attribution
+
+**[`NOTICE`](https://github.com/melihercan/WebRTCme/blob/master/NOTICE) in the repository is the
+attribution record**, and it is what to reproduce. It covers:
+
+- **Google's WebRTC** (BSD 3-Clause), with the copyright notice binary redistribution requires, and
+  a pointer to its separate *Additional IP Rights Grant (Patents)*.
+- **The 22 components bundled inside the WebRTC binaries** — abseil-cpp, BoringSSL, libvpx, libaom,
+  libyuv, opus, libsrtp, dav1d, protobuf, `libc++` and the rest. The authoritative aggregate text is
+  produced by the WebRTC build itself and committed at
+  `WebRTCme.Bindings/Maui/WebRTCme.Bindings.Maui.iOS/WebRTC.xcframework/LICENSE.md`.
+- **mediasoup-client** (ISC, © Iñaki Baz Castillo) — `WebRTCme.Connection.MediaSoup` is a C# port
+  of it, so this is a source-level derived work, not just a binary you carry.
+- **The Microsoft Visual C++ runtime DLLs** on Windows.
+
+> `NOTICE` is not currently packed into the `.nupkg` files, so it does not travel to you
+> automatically — read it in the repository.
 
 ## How a release is cut
 
