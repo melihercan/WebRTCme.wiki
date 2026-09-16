@@ -223,8 +223,9 @@ attribution record**, and it is what to reproduce. It covers:
   of it, so this is a source-level derived work, not just a binary you carry.
 - **The Microsoft Visual C++ runtime DLLs** on Windows.
 
-> `NOTICE` is not currently packed into the `.nupkg` files, so it does not travel to you
-> automatically — read it in the repository.
+`NOTICE` ships **inside both packages**, at the package root, so it arrives with whatever you
+restore — open the `.nupkg` or find it in your NuGet cache. It is also readable
+[in the repository](https://github.com/melihercan/WebRTCme/blob/master/NOTICE).
 
 ## How a release is cut
 
