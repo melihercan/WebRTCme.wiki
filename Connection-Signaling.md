@@ -112,29 +112,43 @@ where most "works on my machine" WebRTC stories end.
 Clients never hard-code ICE servers. They ask the signalling server, which answers through an
 `ITurnServerProxy`:
 
-| Proxy | What it does |
-| --- | --- |
-| `StunOnlyProxy` | **The default.** Returns a hardcoded list of public STUN servers. No TURN. |
-| `XirsysProxy` | Fetches short-lived credentials from [Xirsys](https://xirsys.com/) |
-| `TwilioProxy` | Fetches short-lived credentials from Twilio's Network Traversal Service |
-| `CoturnProxy` | Your own [coturn](https://github.com/coturn/coturn) |
-| `AppRtcProxy` | Google's old appr.tc endpoint — historical |
+| Proxy | What it does | State |
+| --- | --- | --- |
+| `StunOnlyProxy` | **The default.** Returns a hardcoded list of public STUN servers. No TURN. | implemented |
+| `XirsysProxy` | Fetches short-lived credentials from [Xirsys](https://xirsys.com/) | implemented |
+| `TwilioProxy` | Would fetch credentials from Twilio's Network Traversal Service | **stub — throws** |
+| `CoturnProxy` | Would talk to your own [coturn](https://github.com/coturn/coturn) | **stub — throws** |
+| `AppRtcProxy` | Google's old appr.tc endpoint — historical | **stub — throws** |
 
-**Only `StunOnlyProxy` is reachable as shipped**, and switching takes two edits rather than one —
-there are two gates, and missing the second is the easy mistake:
+**Three of the five are stubs.** Their `GetIceServersAsync` throws `NotImplementedException`, so
+choosing one gets you an exception on the first client that joins a room, not a working call. Only
+`StunOnlyProxy` and `XirsysProxy` do anything. This page previously listed all five as though they
+were choices, which was wrong.
 
-1. **`Startup.cs`** registers `StunOnlyProxy` alone. The other four are present and commented out;
-   uncomment the one you want.
-2. **`Hubs/RoomHub.cs` hardcodes the choice** — `turnServerProxyFactory.Create(TurnServer.StunOnly)`.
-   It is not read from configuration, so uncommenting step 1 on its own changes nothing at all.
-   Change the argument to match.
+That leaves exactly one way to get a relay today: **Xirsys**. Running your own coturn works fine as
+a server — nothing here asks it for credentials, which is the missing part.
 
-Then supply that proxy's configuration. If you do step 2 without step 1, the factory resolves an
-unregistered service to `null` and you get a `NullReferenceException` later rather than a message
-naming the cause.
+### Choosing one
 
-Because of gate 2, the TURN settings in `appsettings.json` are read by **nothing** in the default
-build.
+Since the release following 26.9.16, one configuration key:
+
+```json
+{ "SignalingServer": { "TurnServer": "Xirsys" } }
+```
+
+`StunOnly` is the default. The server refuses to start if the key names one of the three stubs,
+with a message saying which two work, rather than failing later at a client.
+
+**On 26.9.16 and earlier it took three edits**, and missing any of them failed differently — worth
+knowing if you are running an older checkout:
+
+1. `Startup.cs` registered `StunOnlyProxy` alone; the others were commented out.
+2. `Hubs/RoomHub.cs` hardcoded `turnServerProxyFactory.Create(TurnServer.StunOnly)`, so doing only
+   step 1 changed nothing.
+3. `IHttpClientFactory` was never registered, so `XirsysProxy` could not be resolved even after
+   steps 1 and 2 — it needs one to fetch credentials.
+
+Because of those, the TURN settings in `appsettings.json` were read by **nothing**.
 
 **STUN alone is not enough for a real deployment.** STUN lets a peer discover its public address,
 which is sufficient when at least one side's NAT is cooperative. When both peers are behind
@@ -142,8 +156,9 @@ symmetric NAT — common on mobile networks and corporate wifi — neither can r
 call needs a **TURN** server to relay. That is the classic failure: works on your LAN, works between
 two home connections, fails silently for a meaningful share of real users.
 
-So for anything beyond testing, run TURN. Either your own coturn, or a hosted provider — the two
-proxies for hosted ones are already written.
+So for anything beyond testing, run TURN. Today that means Xirsys, the one hosted proxy that is
+implemented. A coturn of your own is the other obvious answer and the proxy for it is a stub, so it
+would need writing first — `XirsysProxy` is the example to follow.
 
 Two things to check before you depend on the defaults:
 
@@ -158,11 +173,16 @@ Server, `appsettings.json` — only needed for the proxy you enable:
 
 ```json
 {
+  "SignalingServer":         { "TurnServer": "Xirsys" },
   "TurnServerChannel":       { "Xirsys": "<your channel>" },
   "TurnServerBaseUrl":       { "Xirsys": "https://global.xirsys.net/_turn" },
   "TurnServerAuthorization": { "Xirsys": "<ident>:<secret>" }
 }
 ```
+
+`SignalingServer:TurnServer` is `StunOnly`, `Xirsys`, `Coturn`, `AppRct` or `Twilio`, and the last
+three refuse to start. It arrives in the release after 26.9.16; before that the choice was in
+source.
 
 Client, `appsettings.json`:
 
@@ -171,6 +191,30 @@ Client, `appsettings.json`:
   "SignalingServer": { "BaseUrl": "https://192.168.1.48:5053" }
 }
 ```
+
+### When the address is not known at build time
+
+A server the person picks, one per tenant, one discovered at sign-in: configuration cannot express
+any of those, and whether you could work around it by rebuilding configuration at runtime depended
+on the platform rather than on anything deliberate. From the release after 26.9.16, register a
+provider instead:
+
+```csharp
+services.AddSignaling();
+services.AddSingleton<ISignalingServerUrlProvider, MyUrlProvider>();
+```
+
+```csharp
+public interface ISignalingServerUrlProvider
+{
+    string BaseUrl { get; }   // null means "not known yet"
+}
+```
+
+It is asked when the connection is first needed rather than at startup, so returning null until the
+person has chosen is fine — it gets asked again. Registering yours before or after `AddSignaling()`
+both work. The default reads `SignalingServer:BaseUrl` exactly as before, so nothing changes if you
+have one.
 
 ## The contract
 
