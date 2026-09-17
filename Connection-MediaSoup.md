@@ -112,7 +112,7 @@ docker run -d --name mediasoup \
   -e NUM_WORKERS=1 \
   -e MEDIASOUP_LISTEN_IP=0.0.0.0 \
   -e MEDIASOUP_ANNOUNCED_ADDRESS=192.168.1.48 \
-  -e DOMAIN=localhost \
+  -e DOMAIN=192.168.1.48 \
   -e DEBUG='mediasoup-demo-server:*' \
   mediasoup-demo
 ```
@@ -124,6 +124,22 @@ silently never flows while signalling looks perfectly healthy**. One worker is p
 
 **`MEDIASOUP_ANNOUNCED_ADDRESS`** is the address mediasoup puts in its ICE candidates, so it must be
 reachable from every client.
+
+**`DOMAIN` must be the address clients dial, and it defaults to `localhost`.** The demo server
+rejects a WebSocket upgrade whose `Origin` does not match it, and it does so before any application
+logging - so a client on another machine fails like this, with an empty server log:
+
+```
+Connect: TcpSocketConnected
+Connect: SecureSocketStreamConnected
+Connect: SendingHandshakeToWebsocketServer
+Cannot connect to the mediasoup server at wss://192.168.1.48:4443/?roomId=...:
+  Websocket connection aborted unexpectedly. Check connection and socket security version/TLS version
+```
+
+Everything about that message points at TLS, and TLS is fine - it connected. `docker logs` says
+nothing at all, which is the tell: the rejection happened above the application. This cost an
+evening on 2026-09-17 with an iPhone that was otherwise working perfectly.
 
 Check it is up. The log should end with `Server started`. Over HTTP the API is access controlled,
 so a **403 is the healthy answer** — it means TLS terminated and the server replied:
