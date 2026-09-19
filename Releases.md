@@ -334,7 +334,7 @@ anything there: **`dotnet pack` drops payloads it does not recognise silently.**
 
 | | |
 | --- | --- |
-| [Getting started](Getting-started) | Installing 26.9.16 |
+| [Getting started](Getting-started) | Installing 26.9.18 |
 | [Platform prerequisites](Platform-prerequisites) | The three things that fail silently |
 | [What works where](What-works-where) | What this release actually does, per platform |
 | [Testing](Testing) | What is verified before a release goes out |
