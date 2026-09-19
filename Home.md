@@ -104,6 +104,6 @@ C ABI that the Windows binding calls through.
 ## Status
 
 The framework is in active development on `master`, targeting .NET 10. Current release is
-**26.9.16**. What has and has not been verified on each platform is written down rather than
+**26.9.18**. What has and has not been verified on each platform is written down rather than
 implied — [What works where](What-works-where) is the short version, and `doc/KnownGaps.md` in the
 repository is the long one.

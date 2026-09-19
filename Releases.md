@@ -2,7 +2,7 @@
 
 Versions, what changed, how to upgrade, and what is inside the packages.
 
-## Current: 26.9.16
+## Current: 26.9.18
 
 Two packages, always published together:
 
@@ -22,7 +22,7 @@ and NuGet picks the slice that matches:
 
 ## Versioning
 
-**The version is the build date, written normalised.** `26.9.16` is 16 September 2026.
+**The version is the build date, written normalised.** `26.9.18` is 18 September 2026.
 
 Normalised matters: it is `26.9.9`, never `26.09.09`. NuGet strips leading zeros, so a padded
 version becomes an unpadded one on the way in — and every place that builds a file name from
@@ -37,7 +37,7 @@ gap.
 **The 2.0.0 line is the .NET 8 line, and it is frozen.** There is no back-port, and there will not
 be one: the .NET 10 work is a whole-solution migration, not a target-framework switch.
 
-If you are on .NET 8, stay on 2.0.0. If you are moving to .NET 10, take 26.9.16.
+If you are on .NET 8, stay on 2.0.0. If you are moving to .NET 10, take 26.9.18.
 
 ## Upgrading from 2.0.0
 
@@ -90,6 +90,59 @@ Every package built before it carried a **broken** `WebRTC.framework`. Git canno
 a Windows checkout without `core.symlinks`, so the framework's binary arrived as a 23-byte text file
 holding a path — and that is what was packed. The framework is stored flat now and reassembled on a
 Mac, and the native binary is really in it.
+
+## 26.9.18 — 18 September 2026
+
+A bug-fix release. **Everyone on 26.9.16 or earlier should take it**, on every platform.
+
+### The crash that was really one bug
+
+A peer connection's `await`s resumed on **libwebrtc's own signalling thread**. The completions
+behind `CreateOffer`, `CreateAnswer`, `SetLocalDescription`, `SetRemoteDescription` and `GetStats`
+were built without `TaskCreationOptions.RunContinuationsAsynchronously`, so whatever an application
+wrote after an `await` ran *inside* libwebrtc's callback, in the middle of the operation that raised
+it. A `Dispose()` there — the ordinary way to end a call — closed the connection a few lines before
+libwebrtc used state the close had just destroyed.
+
+It surfaced differently per platform, which is why it was filed as several different bugs:
+
+| platform | symptom |
+| --- | --- |
+| iOS, Mac Catalyst | `EXC_BAD_ACCESS` at `0x30` in `JsepTransportController::MaybeStartGathering`, on a thread with no managed frames |
+| Android | process abort, `FORTIFY: pthread_mutex_lock called on a destroyed mutex` |
+
+The fault was asynchronous, so it killed whatever unrelated work happened to be running — device
+enumeration, a later call, anything. Nothing to catch, and no stack pointing at the cause.
+
+Windows was never affected: its implementation had carried the flag from the start.
+
+### Fixed issues
+
+| issue | what |
+| --- | --- |
+| [#45](https://github.com/melihercan/WebRTCme/issues/45) | Native object freed under libwebrtc, crashing on its own thread — the bug above |
+| [#35](https://github.com/melihercan/WebRTCme/issues/35) | `AbstractMethodError` on `PeerConnection$Observer.onTrack`, fatal on any Android call carrying media |
+| [#22](https://github.com/melihercan/WebRTCme/issues/22) | Android senders, receivers and transceivers disposed by the next enumeration |
+| [#31](https://github.com/melihercan/WebRTCme/issues/31) | Chat threw when there was nobody to send to |
+| [#30](https://github.com/melihercan/WebRTCme/issues/30) | A missing camera or microphone failed the whole call instead of degrading |
+| [#17](https://github.com/melihercan/WebRTCme/issues/17) | Blazor call and chat pages are `IAsyncDisposable`, so teardown completes |
+| [#9](https://github.com/melihercan/WebRTCme/issues/9) | The signalling server address can be supplied at runtime |
+| [#42](https://github.com/melihercan/WebRTCme/issues/42) | *Partly.* The TURN choice is one configuration key and is actually read; only `StunOnly` and `Xirsys` are implemented, so this stays open |
+
+### Also in this release
+
+- **`OnTrack` fires on Apple**, which it never had. `didAddReceiver` is `@optional` in
+  `RTCPeerConnectionDelegate`, and an optional protocol member implemented in C# does not exist as
+  far as the Objective-C runtime is concerned unless it carries its own `[Export]`. Until now only
+  the deprecated Plan B callback ever fired, and the configuration is Unified Plan.
+- **A remote track no longer needs a stream** to be delivered on Apple, and tracks go out on their
+  stream's msid rather than their own.
+- **Device tests can turn libwebrtc's own logging on** — `Test-Device-Phase4.ps1 -NativeLog info`.
+  See [Testing](Testing).
+
+### Upgrading
+
+Change the version. There are no API changes and nothing to edit.
 
 ## What changed since 2.0.0
 

@@ -130,7 +130,7 @@ a server — nothing here asks it for credentials, which is the missing part.
 
 ### Choosing one
 
-Since the release following 26.9.16, one configuration key:
+Since 26.9.18, one configuration key:
 
 ```json
 { "SignalingServer": { "TurnServer": "Xirsys" } }
@@ -181,7 +181,7 @@ Server, `appsettings.json` — only needed for the proxy you enable:
 ```
 
 `SignalingServer:TurnServer` is `StunOnly`, `Xirsys`, `Coturn`, `AppRct` or `Twilio`, and the last
-three refuse to start. It arrives in the release after 26.9.16; before that the choice was in
+three refuse to start. It arrived in 26.9.18; before that the choice was in
 source.
 
 Client, `appsettings.json`:
@@ -196,7 +196,7 @@ Client, `appsettings.json`:
 
 A server the person picks, one per tenant, one discovered at sign-in: configuration cannot express
 any of those, and whether you could work around it by rebuilding configuration at runtime depended
-on the platform rather than on anything deliberate. From the release after 26.9.16, register a
+on the platform rather than on anything deliberate. From 26.9.18, register a
 provider instead:
 
 ```csharp

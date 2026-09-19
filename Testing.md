@@ -106,7 +106,7 @@ the packed `.nupkg` and compile against it — `PackageReference`, never `Projec
 
 ```powershell
 gh run download <run-id> -n nupkg -D artifacts
-./Tests/Test-Package.ps1 -Version 26.9.16
+./Tests/Test-Package.ps1 -Version 26.9.18
 ```
 
 **Compiling is not the assertion**, and this is the subtlety that makes the tier worth having.
@@ -174,7 +174,7 @@ one.
 The odd one out: the Blazor binding only exists inside a browser.
 
 ```powershell
-./Tests/Test-Blazor.ps1 -Version 26.9.16
+./Tests/Test-Blazor.ps1 -Version 26.9.18
 ```
 
 `WebRTCme.BlazorTestHost` is a Blazor WebAssembly app that runs the shared scenarios and writes each
