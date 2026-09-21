@@ -2,7 +2,7 @@
 
 Versions, what changed, how to upgrade, and what is inside the packages.
 
-## Current: 26.9.18
+## Current: 26.9.21
 
 Two packages, always published together:
 
@@ -22,7 +22,7 @@ and NuGet picks the slice that matches:
 
 ## Versioning
 
-**The version is the build date, written normalised.** `26.9.18` is 18 September 2026.
+**The version is the build date, written normalised.** `26.9.21` is 21 September 2026.
 
 Normalised matters: it is `26.9.9`, never `26.09.09`. NuGet strips leading zeros, so a padded
 version becomes an unpadded one on the way in — and every place that builds a file name from
@@ -37,7 +37,7 @@ gap.
 **The 2.0.0 line is the .NET 8 line, and it is frozen.** There is no back-port, and there will not
 be one: the .NET 10 work is a whole-solution migration, not a target-framework switch.
 
-If you are on .NET 8, stay on 2.0.0. If you are moving to .NET 10, take 26.9.18.
+If you are on .NET 8, stay on 2.0.0. If you are moving to .NET 10, take 26.9.21.
 
 ## Upgrading from 2.0.0
 
@@ -90,6 +90,108 @@ Every package built before it carried a **broken** `WebRTC.framework`. Git canno
 a Windows checkout without `core.symlinks`, so the framework's binary arrived as a 23-byte text file
 holding a path — and that is what was packed. The framework is stored flat now and reassembled on a
 Mac, and the native binary is really in it.
+
+## 26.9.21 — 21 September 2026
+
+A bug-fix release, and one of the bugs is the kind that only shows up after the call has already
+gone wrong. **Everyone on 26.9.18 should take it.** Android consumers especially.
+
+### A call whose transport died never ended, on Android
+
+The Android binding did not report `RTCPeerConnectionState` at all. It **synthesised** one from the
+ICE connection state, and raised the event exactly once - on leaving `Connected`, at which moment
+the state reads `Disconnected`. Every later transition raised nothing, so `Failed` and `Closed`
+never arrived.
+
+An application that watches the peer connection to decide a call is over therefore waited for ever
+on Android. A phone that lost its network sat showing "reconnecting" with no way out, while the
+same code on the other four platforms ended the call in seconds.
+
+`onConnectionChange` on `PeerConnection.Observer` has been there for years and was already bound.
+It is used now. iOS, Mac Catalyst, Windows and Blazor were always correct; this was Android alone.
+
+**Worth a moment before upgrading:** if your handler ends the call on the first `Failed`, that arm
+is reachable on Android for the first time. A transient failure that a restart could have recovered
+will now hang up.
+
+### ICE restart, which worked on one platform out of five
+
+`IRTCPeerConnection.RestartIce()` threw `NotImplementedException` on Android, iOS and Mac Catalyst
+and `NotSupportedException` on Windows. Only Blazor implemented it. All five work now: the three
+native SDKs had the call and the bindings never made it, and Windows needed a new export in the
+interop ABI.
+
+The trap alongside it is worse, because nothing failed. **`RTCOfferOptions.IceRestart` was read by
+exactly one binding.** Blazor passes the options object to the browser's `createOffer`, which
+honours `iceRestart`. Android passed `new MediaConstraints()`, iOS and Mac Catalyst passed
+`new RTCMediaConstraints(null, null)`, and Windows ignored the parameter. So
+
+```csharp
+await pc.CreateOffer(new RTCOfferOptions { IceRestart = true });
+```
+
+produced a **plain re-offer carrying the old ICE credentials** on four platforms out of five. The
+call renegotiated, the peer answered, and nothing restarted. This library's own manual restart did
+exactly that, and was documented as verified everywhere because the verification had been done in a
+browser.
+
+If you restart ICE, **call `RestartIce()` and then offer**. Do not rely on the offer option.
+
+### A failed transport is now noticed and recovered
+
+On the `SignalingConnection` path only. A long call could decay: after about half an hour a tile
+froze on its last frame while both processes were alive and both ends still looked connected,
+because nothing was watching the transports fail.
+
+The recovery restarts ICE on `Failed` and not on `Disconnected`, which frequently recovers by
+itself; from the initiator only, since both ends offering is glare for no gain; off the callback
+thread, because creating an offer inline from libwebrtc's signalling thread deadlocks; three
+attempts and then the call ends, since an unbounded reaction to `Failed` is an offer storm rather
+than a recovery; and the counter resets on `Connected`. There is a reconnecting state to show while
+it happens, and `PeerReconnecting` / `PeerReconnected` peer responses.
+
+**Driving `IRTCPeerConnection` yourself?** None of this arrives for free. The pieces it is built
+from are all public.
+
+### Windows can change its outgoing video during a call
+
+`RTCRtpSender.GetParameters` and `SetParameters` threw on Windows, because the interop ABI had
+nothing behind them. It does now, so a Windows sender's maximum bitrate, scale-down factor and
+maximum frame rate can be changed mid-call, as on the other four platforms. Measured on a live
+call: 1280x720 at 30 fps and 2500 kbit/s down to 640x360 at 12 fps and 150 kbit/s in about ten
+seconds, and back up when the cap is lifted.
+
+Two more from the same corner. The Windows capture source now honours what the encoder asks of it,
+so a struggling machine or a thin link actually gets relief instead of being sent full-size frames
+regardless; a consequence worth expecting is that video now **starts small and climbs** over the
+first twenty seconds or so, where before it began at capture size whatever the link could carry.
+And the camera reports the format it really opened at rather than the one that was requested.
+
+### Fixed issues
+
+| issue | what |
+| --- | --- |
+| [#46](https://github.com/melihercan/WebRTCme/issues/46) | Windows: removing a frame sink deadlocked the UI thread against the capture thread. A page navigating away from a video tile could freeze the application outright |
+| [#47](https://github.com/melihercan/WebRTCme/issues/47) | The MAUI `Media` tile ignored a changed `Stream`, `Label` or `AudioMuted`: every bindable property was registered under the wrong name, so the handler's mapper ran once and never again. Fixing it exposed renderers on Android and Apple that could not survive a replaced track, which are fixed too |
+
+### Also in this release
+
+- **WebRTC M153** (`branch-heads/8010`) on all four native platforms.
+- The demo app no longer carries a Xirsys credential in `appsettings.json`.
+
+### Known issue
+
+[#48](https://github.com/melihercan/WebRTCme/issues/48) — on iOS and Mac Catalyst, a **local camera
+preview** moved from one `Media` tile to another leaves the new tile black for eleven to thirteen
+seconds before the picture appears. The call is unaffected throughout and the camera never stops
+sending. It only bites an application that moves a camera track between tiles. Fixed after this
+release.
+
+### Upgrading
+
+Change the version. There are no API changes and nothing to edit. MAUI consumers still have to name
+`Microsoft.Maui.Controls` **10.0.101** themselves, or restore fails with NU1605 - see
+[Platform prerequisites](Platform-prerequisites).
 
 ## 26.9.18 — 18 September 2026
 

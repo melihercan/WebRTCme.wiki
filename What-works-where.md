@@ -3,7 +3,7 @@
 An honest per-platform matrix, including the parts that are written but unverified. Nothing here is
 implied by silence: if something has never been run, this page says so.
 
-**Current as of 26.9.18.** The engineering record behind it is `doc/KnownGaps.md` in the
+**Current as of 26.9.21.** The engineering record behind it is `doc/KnownGaps.md` in the
 repository, which keeps fixed items with what the fault looked like beforehand.
 
 ## Legend
