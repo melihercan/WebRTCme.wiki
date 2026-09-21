@@ -59,7 +59,22 @@ All five run the loopback negotiation in CI on every release — see [Testing](T
 | **MediaSoup** — SFU | yes | yes | yes | **compiles** | **compiles** |
 | Mute / unmute, both directions | yes | yes | yes | yes | yes |
 | Voice activity (speaking) | yes | yes | yes | yes | yes |
-| ICE restart | yes | yes | yes | yes | yes |
+| ICE restart, on request | yes | yes | yes | yes | yes |
+| Recovering a failed transport by itself | yes | yes | yes | yes | yes |
+
+**ICE restart, and what it was before 26.9.21.** Only Blazor restarted anything. The restart was
+asked for by setting `IceRestart` on the offer options, and Blazor is the one binding that passes
+those options to the platform - Android, iOS, Mac Catalyst and Windows discarded them, so the
+"restart" was a plain re-offer carrying the old ICE credentials. The call renegotiated and nothing
+restarted. Fixed by calling `RestartIce()`, which is the W3C route and does not go through the
+options object; the loopback tier now checks on every platform that the username fragment changes.
+
+**Recovery is automatic since 26.9.21.** A peer whose transport reaches `Failed` is restarted
+without anyone pressing anything - the initiator tries three times, then reports the peer as lost.
+Before this, `Failed` was not handled at all and a dead peer left a tile frozen on its last frame
+while the call still looked connected. What is proved on every platform is the restart itself; that
+a peer which has genuinely lost its network route comes back is checked by hand, because a loopback
+has no route to lose.
 
 **The five-platform call.** Blazor, Android, Mac Catalyst and iOS were up together in one mesh
 room; Blazor was then dropped to free the PC's only camera and Windows took its place. Every
@@ -136,7 +151,7 @@ that decides what gets filled in next.
 | | |
 | --- | --- |
 | **Automated, every release** | The negotiation core on all five platforms; the package restoring and resolving its own slice per target framework; the mediasoup port's capability negotiation, H264 parameter handling and scalability-mode parsing; the signalling hub |
-| **Manual** | That frames are **drawn** — the right way up, at the right size. Multi-party SFU behaviour against a real mediasoup. TURN relay paths. Anything needing two physically separate networks |
+| **Manual** | That frames are **drawn** — the right way up, at the right size. Multi-party SFU behaviour against a real mediasoup. TURN relay paths. Recovery from a genuinely lost network route. Anything needing two physically separate networks |
 
 A headless test can prove frames *arrive*; it cannot prove they are *rendered*. That is precisely
 the frame-rotation bug class in the table above, which is why it is still open and why the demo apps

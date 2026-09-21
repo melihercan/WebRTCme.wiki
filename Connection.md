@@ -163,7 +163,20 @@ empty rather than throwing when nothing is being sent yet.
 
 **`RestartIceAsync()`** recovers a call whose network path died under it — a device changing
 network, a NAT binding expiring — while signalling is still alive. Without it such a call stays dead
-until somebody hangs up and redials.
+until somebody hangs up and redials. Peer-to-peer it restarts only the peers this side offers to:
+both ends restarting at once is glare, and the remaining peers have to be restarted from theirs.
+
+Since **26.9.21** a call also recovers *by itself*. A peer whose transport reaches `Failed` is
+restarted without anyone pressing anything — the initiator tries three times and then reports the
+peer as lost, rather than leaving a tile frozen on its last frame with the call still looking
+connected. `RestartIceAsync()` remains for the cases nothing detects, and for restarting a peer
+this side merely suspects.
+
+> **Before 26.9.21 this only restarted ICE on Blazor.** The restart was requested by setting
+> `IceRestart` on the offer options, and the other four bindings discarded them, so the offer went
+> out carrying the old credentials. Nothing failed visibly — the call renegotiated and the request
+> was answered — which is why it passed a browser test. If you are on an earlier package, the
+> button is decorative on Android, iOS, Mac Catalyst and Windows.
 
 ## Wiring
 

@@ -174,7 +174,12 @@ Change the version. There are no API changes and nothing to edit.
   own tile beside the camera rather than displacing it.
 - **Mute / unmute**, wired on both connection paths and propagated to peers.
 - **Voice activity** — server-observed on the SFU path, computed locally peer-to-peer.
-- **ICE restart**, reachable and verified, recovering a call whose network path died.
+- **ICE restart**, reachable, recovering a call whose network path died. **Correction:** in this
+  release it restarts ICE only on Blazor. The request was made by setting `IceRestart` on the offer
+  options, which the Android, iOS, Mac Catalyst and Windows bindings discard - so the offer carried
+  the old ICE credentials and nothing restarted, while the call renegotiated and the request was
+  answered. Found 2026-09-21 and fixed in the next release, which calls `RestartIce()` instead. The
+  verification behind the original claim was done in a browser, which is why it passed.
 - **Send-side statistics**, `GetOutgoingStatsAsync`, which no API previously reached.
 - **`OnDeviceChange`**, reachable at last through `ILocalMediaStream` — it was declared on five
   platform classes and subscribable from none.
