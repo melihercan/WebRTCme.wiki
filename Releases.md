@@ -91,6 +91,106 @@ a Windows checkout without `core.symlinks`, so the framework's binary arrived as
 holding a path — and that is what was packed. The framework is stored flat now and reassembled on a
 Mac, and the native binary is really in it.
 
+## Unreleased — fixed on `master` since 26.9.21
+
+Nothing below is on nuget.org yet. It is listed here so that anyone on 26.9.21 knows what they are
+running into, and it becomes the notes of the next release. Three of these are serious enough to
+check for before then.
+
+### Known issues in 26.9.21
+
+| | Where | What |
+| --- | --- | --- |
+| **Only the first call sends video** | iOS, Mac Catalyst | From the second call on, the peer receives no video at all, while your own preview looks normal. Restarting the app sends video again, once |
+| **The camera stays on after a call** | iOS, Mac Catalyst | Stopping the local track does not stop the camera. The indicator stays lit until the app exits |
+| **Every error dialog hangs up the call** | MAUI, all platforms | Any `IModalPopup` dialog shown during a call - a failed mute, a refused ICE restart - leaves the call, and dismissing it rejoins from scratch |
+| **A join can silently never connect** | `SignalingConnection`, all platforms | About one join in seven under repeated join and leave. The joining side sees only its own tile, for good, and nothing reports an error |
+| **Closing a call can freeze the app** | iOS, Mac Catalyst | `Close()` on the UI thread deadlocks against Apple's audio teardown. About one in seventy-five rapid call setups |
+
+All five are fixed on `master`.
+
+### Apple: the camera track owns its capture
+
+Capture used to belong to whichever view showed the camera. It started only when a `Media` tile
+first displayed the track, and the capturer was cached under the track's id. A camera track's id
+is its device's `UniqueID`, so it is the same for every track ever opened on that camera. That one
+design produced three faults:
+
+- **Only the first call sent video.** Every later call found the first call's capturer under the
+  same id and reused it, still feeding the first call's video source.
+- **The camera was never stopped.**
+- **Every join waited 10 to 20 seconds for a picture.** The local tile was an
+  `RTCCameraPreviewView`, and attaching a preview layer to a capture session makes AVFoundation
+  reconfigure it and reopen the device. Measured frame by frame: the first frame about a second
+  after opening, then **9 seconds** of nothing, or **19** when the session was already running.
+  The camera light flashes while it happens, and the peer waits too, because the frames it is sent
+  stop as well.
+
+Now **the camera opens when `GetUserMedia` returns the track and closes when the track is
+stopped**, as in a browser. The `Media` tile renders the local track the same way it renders a
+remote one. Measured on a Mac mini and an iPhone XR:
+- The picture appears in about 4 to 6 seconds on the Mac and almost at once on the phone.
+- The peer receives video on every call.
+- The camera goes off on leaving.
+
+On the Mac, the call page also stopped freezing for about 15 seconds after a join: 30 times in 263
+joins before, none in 80 after.
+
+What an application will notice:
+- **Stop your local tracks when a call ends.** That is now what turns the camera off.
+- **The camera turns on at `GetUserMedia`,** not when a tile first shows it. A track nobody
+  displays sends video now; before, it sent none.
+- **The self-view is no longer mirrored.** It shows exactly what the peer receives, as it always
+  has on Windows and Android.
+- `MacCatalystSupport.SetCameraTrack(view, track)` and `IosSupport.SetCameraTrack(view, track)`
+  start nothing any more. They attach AVFoundation's own preview to the track's running capture,
+  for anyone who wants that, with the stall described above. The overload that takes a capturer is
+  `[Obsolete]`.
+
+### MAUI dialogs are native, and no longer end the call
+
+`IModalPopup` used a CommunityToolkit.Maui popup, and since that library's v12 a popup is a modal
+page pushed with `PushModalAsync`. Pushing a page makes the call page disappear. `OnDisappearing`
+is where a call page leaves the call and releases the camera, so every error shown during a call
+hung up. Dismissing it then made the page appear again, which started a new call.
+
+The dialogs are now `DisplayAlertAsync` and `DisplayPromptAsync`: an `AlertDialog`, a
+`UIAlertController` or a `ContentDialog`, none of which is navigation. They also follow the
+platform's theme, which the toolkit popup never did. `GenericPopupIn.Image` is not shown.
+
+**Worth checking in your own app:** a modal page *of yours* pushed over a call page that leaves the
+call in `OnDisappearing` hangs up the same way.
+
+### A join that silently never connected
+
+`SignalingConnection` created the call's context only after the join had returned. The server
+tells the room as soon as a join lands, and an initiator offers straight away, so the offer can
+arrive first. It was then handled against no context, and its failure was reported through that
+same missing context, so it vanished without a trace. The context now exists before the join is
+sent. Found by a soak, joining and leaving against a live peer, at about one join in seven.
+
+### Smaller fixes
+
+- **Peer connections are closed off the caller's thread** ([WebRTCnative#5](https://github.com/melihercan/WebRTCnative/issues/5)).
+  On iOS and Mac Catalyst, `Close()` on the UI thread could deadlock, because Apple's audio
+  teardown waits on the main run loop. `SignalingConnection` never closes on the caller's thread
+  now. If you call `IRTCPeerConnection.Close()` yourself on Apple, do it off the UI thread too.
+- **"There is no call to mute" on a call that was plainly up.** Leaving and quickly rejoining could
+  let the first call's teardown clear the second call's context. Mute, screen share and statistics
+  then failed.
+- **The answering side now hears about a failed transport too.** Only the initiator restarts ICE,
+  since both ends restarting is glare. The answerer now shows `PeerReconnecting` and reports
+  `PeerError` if the initiator has not recovered within 45 seconds. Before, it showed a frozen tile
+  of a peer that was gone.
+- **Muting your camera blanks your own tile on Apple.** Peers were always told. On Blazor the
+  element's `muted` now follows `AudioMuted`, which also stops the local preview playing your own
+  microphone back.
+
+### Upgrading, when it ships
+
+No API is removed. Stop your local tracks when a call ends, if you do not already, and check your
+own modal pages against the note above.
+
 ## 26.9.21 — 21 September 2026
 
 A bug-fix release, and one of the bugs is the kind that only shows up after the call has already
