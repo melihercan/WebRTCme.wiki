@@ -2,7 +2,7 @@
 
 Versions, what changed, how to upgrade, and what is inside the packages.
 
-## Current: 26.9.21
+## Current: 26.11.2
 
 Two packages, always published together:
 
@@ -22,7 +22,7 @@ and NuGet picks the slice that matches:
 
 ## Versioning
 
-**The version is the build date, written normalised.** `26.9.21` is 21 September 2026.
+**The version is the build date, written normalised.** `26.11.2` is 2 November 2026.
 
 Normalised matters: it is `26.9.9`, never `26.09.09`. NuGet strips leading zeros, so a padded
 version becomes an unpadded one on the way in — and every place that builds a file name from
@@ -37,7 +37,7 @@ gap.
 **The 2.0.0 line is the .NET 8 line, and it is frozen.** There is no back-port, and there will not
 be one: the .NET 10 work is a whole-solution migration, not a target-framework switch.
 
-If you are on .NET 8, stay on 2.0.0. If you are moving to .NET 10, take 26.9.21.
+If you are on .NET 8, stay on 2.0.0. If you are moving to .NET 10, take 26.11.2.
 
 ## Upgrading from 2.0.0
 
@@ -69,8 +69,8 @@ that package no longer needs to exist.
 New, and your restore fails without it:
 
 ```xml
-<PackageReference Include="Microsoft.Maui.Controls" Version="10.0.101" />
-<PackageReference Include="Microsoft.Maui.Controls.Compatibility" Version="10.0.101" />
+<PackageReference Include="Microsoft.Maui.Controls" Version="10.0.120" />
+<PackageReference Include="Microsoft.Maui.Controls.Compatibility" Version="10.0.120" />
 ```
 
 See [Platform prerequisites](Platform-prerequisites#2-maui-pin-the-maui-package-versions).
@@ -91,13 +91,56 @@ a Windows checkout without `core.symlinks`, so the framework's binary arrived as
 holding a path — and that is what was packed. The framework is stored flat now and reassembled on a
 Mac, and the native binary is really in it.
 
-## Unreleased — fixed on `master` since 26.9.21
+## 26.11.2 — 2 November 2026
 
-Nothing below is on nuget.org yet. It is listed here so that anyone on 26.9.21 knows what they are
-running into, and it becomes the notes of the next release. Three of these are serious enough to
-check for before then.
+A dependency release. **Take it if your build reports vulnerable packages coming from WebRTCme** —
+it clears three advisories that reached applications through `WebRTCme.Middleware`:
 
-### Known issues in 26.9.21
+| package | was | advisory |
+| --- | --- | --- |
+| `Microsoft.AspNetCore.SignalR.Common` | 10.0.12 | **high** — [GHSA-334f-vvp4-7g6p](https://github.com/advisories/GHSA-334f-vvp4-7g6p) |
+| `Microsoft.AspNetCore.SignalR.Protocols.MessagePack` | 10.0.12 | moderate — [GHSA-86xp-94pg-8r6r](https://github.com/advisories/GHSA-86xp-94pg-8r6r) |
+| `MessagePack` | 2.5.302 | moderate — [GHSA-qhrr-8q5h-9q3h](https://github.com/advisories/GHSA-qhrr-8q5h-9q3h) |
+
+Every dependency was brought up to date with it: ASP.NET Core, SignalR and the Extensions packages
+to 10.0.14, MAUI to 10.0.120, AndroidX Camera to 1.6.2. All patch or minor releases.
+
+### Upgrading
+
+**MAUI applications must move to MAUI 10.0.120 in the same change,** or restore fails with NU1605
+— see [Platform prerequisites](Platform-prerequisites):
+
+```xml
+<PackageReference Include="Microsoft.Maui.Controls" Version="10.0.120" />
+<PackageReference Include="Microsoft.Maui.Controls.Compatibility" Version="10.0.120" />
+```
+
+No API changes.
+
+## 26.10.25, 26.10.26 and 26.10.28 — Windows, and an Android stop
+
+Three small releases, all fixes.
+
+- **26.10.25.** Windows: `ReplaceTrack` refused every track for a sender that had none, which is
+  what `AddTransceiver` makes — so a call that started without a camera or microphone could not
+  turn one on later without renegotiating. Android: stopping the call's foreground service before
+  Android had started it killed the app on Android 12 and later, with
+  `ForegroundServiceDidNotStartInTimeException`. A stop that arrives mid-start now waits, then stops.
+- **26.10.26.** Windows: the webcam stayed in use after a call until the process ended, because
+  nothing released the transceivers a peer connection had handed out
+  ([#50](https://github.com/melihercan/WebRTCme/issues/50)). They are now disposed with it, along
+  with their senders and receivers.
+- **26.10.28.** Windows: in a grid of videos each tile showed part of its picture, enlarged — the
+  view asked for the frame's size, and WinUI never arranges an element smaller than it asked. And a
+  remote track disabled through one wrapper could not be enabled through the next, so an app that
+  turned a call's sound off could not turn it back on.
+
+## 26.9.29 — 29 September 2026
+
+Published from `master` without a tag, so the repository has no `v26.9.29`. **Anyone on 26.9.21
+should move past it**: it fixes five faults in that release, three of them serious.
+
+### What 26.9.21 got wrong
 
 | | Where | What |
 | --- | --- | --- |
@@ -107,7 +150,7 @@ check for before then.
 | **A join can silently never connect** | `SignalingConnection`, all platforms | About one join in seven under repeated join and leave. The joining side sees only its own tile, for good, and nothing reports an error |
 | **Closing a call can freeze the app** | iOS, Mac Catalyst | `Close()` on the UI thread deadlocks against Apple's audio teardown. About one in seventy-five rapid call setups |
 
-All five are fixed on `master`.
+All five are fixed in 26.9.29.
 
 ### Apple: the camera track owns its capture
 
@@ -186,7 +229,7 @@ sent. Found by a soak, joining and leaving against a live peer, at about one joi
   element's `muted` now follows `AudioMuted`, which also stops the local preview playing your own
   microphone back.
 
-### Upgrading, when it ships
+### Upgrading
 
 No API is removed. Stop your local tracks when a call ends, if you do not already, and check your
 own modal pages against the note above.
@@ -290,7 +333,7 @@ release.
 ### Upgrading
 
 Change the version. There are no API changes and nothing to edit. MAUI consumers still have to name
-`Microsoft.Maui.Controls` **10.0.101** themselves, or restore fails with NU1605 - see
+`Microsoft.Maui.Controls` **10.0.120** themselves, or restore fails with NU1605 - see
 [Platform prerequisites](Platform-prerequisites).
 
 ## 26.9.18 — 18 September 2026
@@ -496,11 +539,12 @@ flowchart LR
   ci["ci.yml — manual<br/>Mac builds the Apple slices<br/>Windows packs and verifies"]
   art["artifact: nupkg<br/>a publishable package"]
   test["you download it<br/>and run the tiers against it"]
-  tag["git tag v26.9.16"]
+  tag["git tag -a v26.11.2<br/>the message is the release notes"]
   pub["publish.yml<br/>pushes those exact bytes"]
   nuget["nuget.org"]
+  rel["GitHub release<br/>from the tag's message"]
 
-  ci --> art --> test --> tag --> pub --> nuget
+  ci --> art --> test --> tag --> pub --> nuget --> rel
   art -. the same bytes .-> pub
 ```
 
@@ -521,7 +565,15 @@ Two consequences:
   policy on nuget.org must name both ids: `WebRTCme.*` does not match `WebRTCme` itself, so the
   first push of the main package is rejected unless `WebRTCme` is listed alongside the pattern.
 
+- **Write the release notes in the tag.** Once both packages are on nuget.org, `publish.yml`
+  creates the GitHub release itself and uses the annotated tag's message as its notes — so tag with
+  `git tag -a`, a title line, then the notes. A lightweight tag gets a one-line release pointing
+  here instead. This step used to be manual and lapsed: after 26.9.16, five versions shipped and
+  the releases page kept calling 26.9.16 the latest for seven weeks.
+
 Running manually defaults to a **dry run** that resolves and verifies the artifact without pushing.
+A manual run that does publish creates **no** GitHub release, because there is no tag to attach it
+to — which is how 26.9.29 ended up with neither.
 
 ### Why the Apple slices come from a Mac
 

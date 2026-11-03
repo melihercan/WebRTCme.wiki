@@ -78,12 +78,12 @@ both rely on somebody remembering.
 Your restore fails without this, and the error does not mention WebRTCme:
 
 ```
-error NU1605: Detected package downgrade: Microsoft.Maui.Controls from 10.0.101 to 10.0.20
-  YourApp -> WebRTCme 26.9.21 -> Microsoft.Maui.Controls (>= 10.0.101)
+error NU1605: Detected package downgrade: Microsoft.Maui.Controls from 10.0.120 to 10.0.20
+  YourApp -> WebRTCme 26.11.2 -> Microsoft.Maui.Controls (>= 10.0.120)
   YourApp -> Microsoft.Maui.Controls (>= 10.0.20)
 ```
 
-The packages depend on `Microsoft.Maui.Controls` **10.0.101**. Your MAUI workload's own implicit
+The packages depend on `Microsoft.Maui.Controls` **10.0.120**. Your MAUI workload's own implicit
 reference is whatever that workload bundles — 10.0.20 for a current SDK — and NuGet calls the
 difference a downgrade and refuses the restore.
 
@@ -91,8 +91,8 @@ Name the versions yourself, exactly as NU1605 instructs:
 
 ```xml
 <ItemGroup Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) != ''">
-  <PackageReference Include="Microsoft.Maui.Controls" Version="10.0.101" />
-  <PackageReference Include="Microsoft.Maui.Controls.Compatibility" Version="10.0.101" />
+  <PackageReference Include="Microsoft.Maui.Controls" Version="10.0.120" />
+  <PackageReference Include="Microsoft.Maui.Controls.Compatibility" Version="10.0.120" />
 </ItemGroup>
 ```
 

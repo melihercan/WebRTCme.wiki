@@ -38,13 +38,13 @@ binding directly — they are inside `WebRTCme`.
 ```powershell
 dotnet new blazorwasm -n HelloWebRtc
 cd HelloWebRtc
-dotnet add package WebRTCme --version 26.9.21
+dotnet add package WebRTCme --version 26.11.2
 ```
 
 Add `WebRTCme.Middleware` too if you want the middleware:
 
 ```powershell
-dotnet add package WebRTCme.Middleware --version 26.9.21
+dotnet add package WebRTCme.Middleware --version 26.11.2
 ```
 
 ### 2. Reference the interop script
@@ -113,7 +113,7 @@ One project, four platforms: Android, iOS, Mac Catalyst and Windows.
 ```powershell
 dotnet new maui -n HelloWebRtc
 cd HelloWebRtc
-dotnet add package WebRTCme.Middleware --version 26.9.21
+dotnet add package WebRTCme.Middleware --version 26.11.2
 ```
 
 ### 2. Pin the MAUI package versions
@@ -121,17 +121,17 @@ dotnet add package WebRTCme.Middleware --version 26.9.21
 **Your restore will fail without this**, and the error will not mention WebRTCme:
 
 ```
-error NU1605: Detected package downgrade: Microsoft.Maui.Controls from 10.0.101 to 10.0.20
+error NU1605: Detected package downgrade: Microsoft.Maui.Controls from 10.0.120 to 10.0.20
 ```
 
-The packages depend on `Microsoft.Maui.Controls` 10.0.101. Your MAUI workload's implicit reference
+The packages depend on `Microsoft.Maui.Controls` 10.0.120. Your MAUI workload's implicit reference
 is whatever that workload bundles, which is usually lower, and NuGet calls the difference a
 downgrade and refuses. Name the versions yourself, exactly as NU1605 instructs:
 
 ```xml
 <ItemGroup>
-  <PackageReference Include="Microsoft.Maui.Controls" Version="10.0.101" />
-  <PackageReference Include="Microsoft.Maui.Controls.Compatibility" Version="10.0.101" />
+  <PackageReference Include="Microsoft.Maui.Controls" Version="10.0.120" />
+  <PackageReference Include="Microsoft.Maui.Controls.Compatibility" Version="10.0.120" />
 </ItemGroup>
 ```
 

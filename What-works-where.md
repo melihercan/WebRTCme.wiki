@@ -3,13 +3,13 @@
 An honest per-platform matrix, including the parts that are written but unverified. Nothing here is
 implied by silence: if something has never been run, this page says so.
 
-**Current as of 26.9.21.** The engineering record behind it is `doc/KnownGaps.md` in the
+**Current as of 26.11.2.** The engineering record behind it is `doc/KnownGaps.md` in the
 repository, which keeps fixed items with what the fault looked like beforehand.
 
-**26.9.21 has known issues, fixed on `master` and not yet released.** On iOS and Mac Catalyst,
-only the first call after launch sends video, and the camera is never turned off. On MAUI, any
-error dialog during a call hangs up the call. A join can occasionally never connect. See
-[Releases](Releases#unreleased--fixed-on-master-since-26921).
+**26.9.21 had known issues, fixed in 26.9.29.** On iOS and Mac Catalyst only the first call after
+launch sent video, and the camera was never turned off; on MAUI any error dialog during a call hung
+up the call; and a join could occasionally never connect. See
+[Releases](Releases#26929--29-september-2026).
 
 ## Legend
 

@@ -50,8 +50,8 @@ Expected, and yours to fix — the error does not mention WebRTCme but it is abo
 versions the packages want:
 
 ```xml
-<PackageReference Include="Microsoft.Maui.Controls" Version="10.0.101" />
-<PackageReference Include="Microsoft.Maui.Controls.Compatibility" Version="10.0.101" />
+<PackageReference Include="Microsoft.Maui.Controls" Version="10.0.120" />
+<PackageReference Include="Microsoft.Maui.Controls.Compatibility" Version="10.0.120" />
 ```
 
 The same error appears **in the opposite direction** if you upgrade WebRTCme and leave an old pin

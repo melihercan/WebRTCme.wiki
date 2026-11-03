@@ -39,7 +39,7 @@ services.AddMauiMiddleware();    // + MAUI popups, navigation, file streams     
 
 On MAUI, `IModalPopup` shows the platform's own alert and prompt dialogs rather than a popup
 page. A page pushed over a call page makes it disappear, and a call page that leaves the call in
-`OnDisappearing` would hang up on every error. *(After 26.9.21; before that it was a
+`OnDisappearing` would hang up on every error. *(Since 26.9.29; before that it was a
 CommunityToolkit popup, which did exactly that.)*
 
 Call exactly one of the platform ones. Each registers five platform services — `IModalPopup`,
@@ -113,7 +113,7 @@ Everything a view needs to render one tile. The split is load-bearing rather tha
   change constantly and raise `PropertyChanged`, so a view follows them without being rebuilt.
 - `VideoMuted` is on that side too, although it reads like an attach property. It is this
   machine's own camera being muted, which a person does over and over during a call, and
-  `CallViewModel` sets it on the local tile so the self-view blanks. *(After 26.9.21.)*
+  `CallViewModel` sets it on the local tile so the self-view blanks. *(Since 26.9.29.)*
 
 `MediaStreamManager.Add` and `Update` both remove the tile and re-insert it — they have to, because
 MAUI's `BindableLayout` ignores a `Replace` and keeps the stream the tile was first given. Every
